@@ -21,7 +21,7 @@ gets an integrity hash and no build step. Not the release asset itself: its
 download redirects to a signed URL that expires within minutes, and a slow
 `npm ci` reached it too late often enough to fail with `E618 jwt:expired`.
 
-It lives in a package of its own under `tools/assets/`, not in the root
+In a consumer it lives in a package of its own under `tools/assets/`, not in the root
 `devDependencies`, so the root `npm ci` — tests, audit, the container build —
 never fetches it or the native `@resvg/resvg-js` binaries it brings:
 
