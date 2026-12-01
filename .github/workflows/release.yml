@@ -50,6 +50,51 @@ jobs:
           name: tarball
           path: '*.tgz'
 
+  # The release asset alone is not enough to install from: its download
+  # redirects to a signed URL that expires within minutes, and `npm ci` on a
+  # slow runner (arm64 under QEMU, a cold cache) got there too late often
+  # enough to fail with E618 jwt:expired. A Pages URL does not expire.
+  # The tarball is immutable once served — consumer lockfiles pin its sha512 —
+  # so an existing file that differs fails the job instead of being replaced.
+  pages:
+    needs: package
+    runs-on: ubuntu-latest
+    # Two releases close together would race on the push to gh-pages.
+    concurrency:
+      group: gh-pages
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/tarball
+      - name: Add the tarball to gh-pages
+        run: |
+          for file in "$RUNNER_TEMP"/tarball/*.tgz; do
+            name="$(basename "$file")"
+            if [ -e "$name" ]; then
+              if cmp -s "$file" "$name"; then
+                echo "$name is already served, byte-identical"
+                continue
+              fi
+              echo "$name is already served with different bytes" >&2
+              exit 1
+            fi
+            cp "$file" "$name"
+            git add "$name"
+          done
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Serve $GITHUB_REF_NAME"
+          git push origin gh-pages
+
   github-release:
     needs: package
     runs-on: ubuntu-latest
