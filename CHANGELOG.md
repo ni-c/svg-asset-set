@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every release tarball is also served from GitHub Pages,
+  `https://ni-c.github.io/svg-asset-set/svg-asset-set-<version>.tgz`, byte-identical
+  to the release asset; 0.1.0 to 0.3.0 are already there. Consumers install from
+  that URL: a release asset download redirects to a signed URL that expires within
+  minutes, and `npm ci` failed with `E618 jwt:expired` when it got there too late.
 - Require Node.js 24 or newer. CI tests the latest 24 and 26 LTS releases; Node 22 is no longer supported.
 - oxlint's `suspicious` category is on; 4 findings fixed (mostly
   `Array#toSorted()` over copy-and-sort and un-shadowed names). No runtime

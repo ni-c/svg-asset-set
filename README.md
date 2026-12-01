@@ -15,19 +15,31 @@ hard-coded palette and a fixed card layout. It would not do what you want.
 
 ## Install
 
-Consumers reference the tarball attached to a release, so `npm ci` gets an
-integrity hash and no build step:
+Every release tarball is served from GitHub Pages, byte-identical to the
+asset attached to the release, and consumers reference it there, so `npm ci`
+gets an integrity hash and no build step. Not the release asset itself: its
+download redirects to a signed URL that expires within minutes, and a slow
+`npm ci` reached it too late often enough to fail with `E618 jwt:expired`.
+
+It lives in a package of its own under `tools/assets/`, not in the root
+`devDependencies`, so the root `npm ci` — tests, audit, the container build —
+never fetches it or the native `@resvg/resvg-js` binaries it brings:
 
 ```json
-"devDependencies": {
-  "svg-asset-set": "https://github.com/ni-c/svg-asset-set/releases/download/v0.1.0/svg-asset-set-0.1.0.tgz"
+// tools/assets/package.json
+{
+  "private": true,
+  "devDependencies": {
+    "svg-asset-set": "https://ni-c.github.io/svg-asset-set/svg-asset-set-0.3.0.tgz"
+  }
 }
 ```
 
 ```json
+// package.json
 "scripts": {
-  "assets": "svg-asset-set",
-  "assets:check": "svg-asset-set --check"
+  "assets": "npm ci --prefix tools/assets --no-audit --no-fund && tools/assets/node_modules/.bin/svg-asset-set",
+  "assets:check": "npm ci --prefix tools/assets --no-audit --no-fund && tools/assets/node_modules/.bin/svg-asset-set --check"
 }
 ```
 
